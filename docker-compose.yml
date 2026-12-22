@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # Local demo credentials. The port below is only reachable from this machine.
+      POSTGRES_USER: bfm
+      POSTGRES_PASSWORD: bfm
+      POSTGRES_DB: bfm
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/create-test-databases.sql:/docker-entrypoint-initdb.d/create-test-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bfm -d bfm -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://bfm:bfm@db:5432/bfm
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

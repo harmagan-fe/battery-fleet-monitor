@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bfm
+          POSTGRES_PASSWORD: bfm
+          POSTGRES_DB: bfm_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bfm -d bfm_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Create the end-to-end database
+        run: psql postgres://bfm:bfm@localhost:5432/bfm_test -c 'CREATE DATABASE bfm_e2e'
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach
+      - name: Wait for the application to answer
+        run: curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/api/health
+      - if: failure()
+        run: docker compose logs

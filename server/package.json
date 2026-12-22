@@ -1,0 +1,25 @@
+{
+  "name": "@bfm/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "db:reset": "node src/reset-db.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/type-provider-typebox": "^6.3.1",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "typebox": "^1.4.11"
+  },
+  "devDependencies": {
+    "@bfm/shared": "^1.0.0",
+    "@types/pg": "^8.23.1"
+  }
+}
